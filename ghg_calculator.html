@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GHG CO₂ Emissions Calculator — E-Pillar KPIs</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green-dark: #0F6E56;
+    --green-mid: #1D9E75;
+    --green-light: #E1F5EE;
+    --green-pale: #F2FAF7;
+    --blue: #378ADD;
+    --blue-pale: #E6F1FB;
+    --amber: #BA7517;
+    --amber-pale: #FAEEDA;
+    --text-primary: #1a1a1a;
+    --text-secondary: #555;
+    --text-muted: #888;
+    --border: #e0e0e0;
+    --bg: #f7f8f6;
+    --card: #ffffff;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--green-dark);
+    color: white;
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  header svg { flex-shrink: 0; }
+
+  header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  header p {
+    font-size: 13px;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+
+  .badge {
+    margin-left: auto;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 20px;
+    font-size: 11px;
+    padding: 4px 12px;
+    white-space: nowrap;
+  }
+
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  .section-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+
+  .scope-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .icon-s1 { background: var(--blue-pale); color: var(--blue); }
+  .icon-s2 { background: var(--green-light); color: var(--green-dark); }
+  .icon-s3 { background: var(--amber-pale); color: var(--amber); }
+  .icon-kpi { background: #f0eeff; color: #5540c0; }
+
+  .section-header h2 {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .section-header p {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 1px;
+  }
+
+  .formula-tag {
+    margin-left: auto;
+    font-size: 11px;
+    background: #f3f3f3;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 8px;
+    color: var(--text-secondary);
+    font-family: 'Courier New', monospace;
+    white-space: nowrap;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+  .field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    color: var(--text-primary);
+    background: white;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--green-mid);
+    box-shadow: 0 0 0 3px rgba(29,158,117,0.1);
+  }
+
+  .field .hint {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  /* Fuel entries */
+  .fuel-entry {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr 0.8fr 1fr 32px;
+    gap: 8px;
+    margin-bottom: 10px;
+    align-items: end;
+  }
+
+  .fuel-entry .col-label {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .fuel-entry input, .fuel-entry select {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    color: var(--text-primary);
+    background: white;
+    outline: none;
+  }
+
+  .fuel-entry input:focus, .fuel-entry select:focus {
+    border-color: var(--green-mid);
+    box-shadow: 0 0 0 2px rgba(29,158,117,0.1);
+  }
+
+  .remove-btn {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    width: 32px;
+    height: 34px;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+
+  .remove-btn:hover { background: #fee; border-color: #f99; color: #c33; }
+
+  .add-btn {
+    font-size: 13px;
+    padding: 6px 14px;
+    border: 1px dashed var(--green-mid);
+    border-radius: var(--radius-sm);
+    background: var(--green-pale);
+    color: var(--green-dark);
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.15s;
+    margin-top: 4px;
+  }
+
+  .add-btn:hover { background: var(--green-light); }
+
+  /* S3 categories */
+  .s3-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .s3-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #fafafa;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+  }
+
+  .s3-row label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    flex: 1;
+    line-height: 1.35;
+  }
+
+  .s3-row input {
+    width: 90px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 13px;
+    text-align: right;
+    outline: none;
+    flex-shrink: 0;
+  }
+
+  .s3-row input:focus { border-color: var(--green-mid); }
+
+  .s3-unit { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+
+  .calc-btn {
+    width: 100%;
+    padding: 13px;
+    font-size: 15px;
+    font-weight: 600;
+    background: var(--green-dark);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-top: 0.25rem;
+    letter-spacing: 0.01em;
+  }
+
+  .calc-btn:hover { background: var(--green-mid); }
+  .calc-btn:active { transform: scale(0.99); }
+
+  /* Results */
+  #results { display: none; margin-top: 1.5rem; }
+
+  .results-heading {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 0.75rem;
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 1rem;
+  }
+
+  .metric-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+  }
+
+  .metric-card.total {
+    background: var(--green-dark);
+    border-color: var(--green-dark);
+    color: white;
+    grid-column: span 1;
+  }
+
+  .metric-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-weight: 500;
+    margin-bottom: 4px;
+  }
+
+  .metric-card.total .metric-label { color: rgba(255,255,255,0.7); }
+
+  .metric-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+
+  .metric-card.total .metric-value { color: white; }
+
+  .metric-unit {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  .metric-card.total .metric-unit { color: rgba(255,255,255,0.6); }
+
+  /* Bars */
+  .bars-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .bar-row:last-child { margin-bottom: 0; }
+
+  .bar-label {
+    font-size: 12px;
+    font-weight: 600;
+    width: 72px;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+  }
+
+  .bar-track {
+    flex: 1;
+    height: 9px;
+    background: #f0f0f0;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+    min-width: 0;
+  }
+
+  .fill-s1 { background: #378ADD; }
+  .fill-s2 { background: #1D9E75; }
+  .fill-s3 { background: #BA7517; }
+
+  .bar-pct {
+    font-size: 12px;
+    font-weight: 600;
+    width: 88px;
+    text-align: right;
+    flex-shrink: 0;
+    color: var(--text-primary);
+  }
+
+  .bar-val {
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 80px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* KPI grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+
+  .kpi-card {
+    background: #fafafa;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+  }
+
+  .yoy-positive { color: #1D9E75; }
+  .yoy-negative { color: #c0392b; }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.25rem 0;
+  }
+
+  /* Methodology note */
+  .method-note {
+    background: #fffbf0;
+    border: 1px solid #f0dfa0;
+    border-radius: var(--radius-sm);
+    padding: 0.85rem 1rem;
+    font-size: 12px;
+    color: #6b5a20;
+    line-height: 1.6;
+    margin-top: 1.5rem;
+  }
+
+  .method-note strong { font-weight: 600; }
+
+  footer {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 2rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+
+  @media (max-width: 640px) {
+    .grid-2, .grid-3, .results-grid, .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .fuel-entry { grid-template-columns: 1fr 1fr; }
+    .s3-grid { grid-template-columns: 1fr; }
+    header { padding: 1rem; }
+    main { padding: 1rem 1rem 3rem; }
+    .badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+    <circle cx="16" cy="16" r="16" fill="rgba(255,255,255,0.15)"/>
+    <path d="M16 8C16 8 10 13 10 18C10 21.31 12.69 24 16 24C19.31 24 22 21.31 22 18C22 13 16 8 16 8Z" fill="white" opacity="0.9"/>
+    <path d="M16 13L13 18H19L16 13Z" fill="rgba(15,110,86,0.6)"/>
+  </svg>
+  <div>
+    <h1>GHG CO₂ Emissions Calculator</h1>
+    <p>E-Pillar KPIs — Scope 1 · Scope 2 · Scope 3 · Derived Metrics</p>
+  </div>
+  <span class="badge">GHG Protocol Aligned</span>
+</header>
+
+<main>
+
+  <!-- Scope 1 -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="scope-icon icon-s1">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C12 2 6 9 6 14a6 6 0 0012 0C18 9 12 2 12 2z"/></svg>
+      </div>
+      <div>
+        <h2>Scope 1 — Direct emissions</h2>
+        <p>Combustion of fuels, industrial processes, owned vehicles</p>
+      </div>
+      <span class="formula-tag">Σ(Quantity × EF) / 1000</span>
+    </div>
+
+    <div class="fuel-entry" style="margin-bottom:6px">
+      <span class="col-label">Fuel / activity</span>
+      <span class="col-label">Quantity</span>
+      <span class="col-label">Unit</span>
+      <span class="col-label">Emission factor (kgCO₂e/unit)</span>
+      <span></span>
+    </div>
+
+    <div id="fuel-entries">
+      <div class="fuel-entry">
+        <div><input type="text" placeholder="e.g. Natural Gas" value="Natural Gas"></div>
+        <div><input type="number" placeholder="0" value="5000" min="0"></div>
+        <div>
+          <select>
+            <option>GJ</option><option>MWh</option><option>litres</option><option>kg</option><option>m³</option><option>mmBtu</option>
+          </select>
+        </div>
+        <div><input type="number" placeholder="0.00" value="56.1" min="0" step="0.001"></div>
+        <button class="remove-btn" onclick="removeFuel(this)" title="Remove row">×</button>
+      </div>
+    </div>
+
+    <button class="add-btn" onclick="addFuel()">+ Add fuel / activity</button>
+  </div>
+
+  <!-- Scope 2 -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="scope-icon icon-s2">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 2 13 9 22 9"/><path d="M11 2L2 9l9 7"/><path d="M22 22L13 9"/></svg>
+      </div>
+      <div>
+        <h2>Scope 2 — Purchased electricity</h2>
+        <p>Location-based and market-based calculated simultaneously</p>
+      </div>
+      <span class="formula-tag">kWh × EF / 1000</span>
+    </div>
+
+    <div class="grid-3">
+      <div class="field">
+        <label>Electricity consumed (kWh)</label>
+        <input type="number" id="elec-kwh" value="120000" min="0" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Grid emission factor — location-based</label>
+        <input type="number" id="grid-ef" value="0.82" step="0.001" min="0" placeholder="0.000">
+        <div class="hint">kgCO₂e/kWh · source: IEA / CEA / national grid</div>
+      </div>
+      <div class="field">
+        <label>Supplier emission factor — market-based</label>
+        <input type="number" id="supplier-ef" value="0.65" step="0.001" min="0" placeholder="0.000">
+        <div class="hint">kgCO₂e/kWh · from energy supplier contract</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scope 3 -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="scope-icon icon-s3">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/></svg>
+      </div>
+      <div>
+        <h2>Scope 3 — Value chain emissions</h2>
+        <p>Enter pre-calculated tCO₂e per relevant GHG Protocol category (1–15)</p>
+      </div>
+      <span class="formula-tag">Σ(Activity × EF)</span>
+    </div>
+
+    <div class="s3-grid">
+      <div class="s3-row">
+        <label>Cat 1 — Purchased goods &amp; services</label>
+        <input type="number" value="200" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 2 — Capital goods</label>
+        <input type="number" value="0" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 3 — Fuel &amp; energy activities</label>
+        <input type="number" value="30" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 4 — Upstream transport &amp; distribution</label>
+        <input type="number" value="50" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 5 — Waste generated in operations</label>
+        <input type="number" value="0" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 6 — Business travel</label>
+        <input type="number" value="20" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 7 — Employee commuting</label>
+        <input type="number" value="15" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 8 — Upstream leased assets</label>
+        <input type="number" value="0" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 9 — Downstream transport</label>
+        <input type="number" value="0" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 11 — Use of sold products</label>
+        <input type="number" value="0" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 12 — End-of-life treatment of products</label>
+        <input type="number" value="0" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+      <div class="s3-row">
+        <label>Cat 15 — Investments</label>
+        <input type="number" value="0" min="0" placeholder="0">
+        <span class="s3-unit">tCO₂e</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI Inputs -->
+  <div class="section-card">
+    <div class="section-header">
+      <div class="scope-icon icon-kpi">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      </div>
+      <div>
+        <h2>Derived KPI inputs</h2>
+        <p>For carbon intensity, per-employee, and YoY reduction metrics</p>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="field">
+        <label>Annual revenue (₹ / $ / any currency)</label>
+        <input type="number" id="revenue" value="50000000" min="1" placeholder="0">
+        <div class="hint">Used for carbon intensity = total GHG / revenue</div>
+      </div>
+      <div class="field">
+        <label>Total employees (FTEs)</label>
+        <input type="number" id="ftes" value="250" min="1" placeholder="0">
+        <div class="hint">Used for emissions per employee KPI</div>
+      </div>
+      <div class="field">
+        <label>Prior year total GHG (tCO₂e)</label>
+        <input type="number" id="prev-ghg" value="520" min="0" placeholder="0">
+        <div class="hint">Used for YoY % reduction calculation</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">Calculate emissions</button>
+
+  <!-- Results -->
+  <div id="results">
+    <hr class="divider">
+    <p class="results-heading">Scope breakdown</p>
+
+    <div class="results-grid">
+      <div class="metric-card total">
+        <div class="metric-label">Total GHG emissions</div>
+        <div class="metric-value" id="res-total">—</div>
+        <div class="metric-unit">tCO₂e (S1 + S2 + S3)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Scope 1</div>
+        <div class="metric-value" id="res-s1">—</div>
+        <div class="metric-unit">tCO₂e</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Scope 2 (location-based)</div>
+        <div class="metric-value" id="res-s2l">—</div>
+        <div class="metric-unit">tCO₂e</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Scope 2 (market-based)</div>
+        <div class="metric-value" id="res-s2m">—</div>
+        <div class="metric-unit">tCO₂e</div>
+      </div>
+    </div>
+
+    <div class="bars-card">
+      <p class="results-heading" style="margin-bottom:1rem">Scope contribution (%)</p>
+      <div class="bar-row">
+        <span class="bar-label">Scope 1</span>
+        <div class="bar-track"><div class="bar-fill fill-s1" id="bar-s1" style="width:0%"></div></div>
+        <span class="bar-pct" id="pct-s1">—</span>
+        <span class="bar-val" id="val-s1">—</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Scope 2</span>
+        <div class="bar-track"><div class="bar-fill fill-s2" id="bar-s2" style="width:0%"></div></div>
+        <span class="bar-pct" id="pct-s2">—</span>
+        <span class="bar-val" id="val-s2">—</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-label">Scope 3</span>
+        <div class="bar-track"><div class="bar-fill fill-s3" id="bar-s3" style="width:0%"></div></div>
+        <span class="bar-pct" id="pct-s3">—</span>
+        <span class="bar-val" id="val-s3">—</span>
+      </div>
+    </div>
+
+    <p class="results-heading">Derived KPIs</p>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="metric-label">Carbon intensity</div>
+        <div class="metric-value" id="res-ci">—</div>
+        <div class="metric-unit">tCO₂e / revenue unit</div>
+      </div>
+      <div class="kpi-card">
+        <div class="metric-label">Emissions per employee</div>
+        <div class="metric-value" id="res-ppe">—</div>
+        <div class="metric-unit">tCO₂e / FTE</div>
+      </div>
+      <div class="kpi-card">
+        <div class="metric-label">Scope 3 total</div>
+        <div class="metric-value" id="res-s3">—</div>
+        <div class="metric-unit">tCO₂e</div>
+      </div>
+      <div class="kpi-card">
+        <div class="metric-label">YoY emissions change</div>
+        <div class="metric-value" id="res-yoy">—</div>
+        <div class="metric-unit">vs prior year</div>
+      </div>
+    </div>
+
+    <div class="method-note">
+      <strong>Methodology note:</strong> Scope 1/2/3 figures are only comparable if calculated under the GHG Protocol Corporate Standard, with a clearly disclosed emission factor source (IEA, DEFRA, CEA, EPA). Without that, "carbon neutral" claims are unverifiable. Scope 2 market-based figures require a supplier-specific emission factor or residual mix; use location-based where supplier data is unavailable.
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  GHG CO₂ Emissions Calculator · Based on E-Pillar KPI Framework · GHG Protocol Corporate Standard
+</footer>
+
+<script>
+function addFuel() {
+  const container = document.getElementById('fuel-entries');
+  const div = document.createElement('div');
+  div.className = 'fuel-entry';
+  div.innerHTML = `
+    <div><input type="text" placeholder="e.g. Diesel"></div>
+    <div><input type="number" placeholder="0" value="0" min="0"></div>
+    <div><select><option>GJ</option><option>MWh</option><option>litres</option><option>kg</option><option>m³</option><option>mmBtu</option></select></div>
+    <div><input type="number" placeholder="0.00" value="0" min="0" step="0.001"></div>
+    <button class="remove-btn" onclick="removeFuel(this)" title="Remove">×</button>`;
+  container.appendChild(div);
+}
+
+function removeFuel(btn) {
+  const entries = document.querySelectorAll('.fuel-entry');
+  if (entries.length > 1) btn.closest('.fuel-entry').remove();
+}
+
+function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function calculate() {
+  let scope1kg = 0;
+  document.querySelectorAll('.fuel-entry').forEach(entry => {
+    const nums = entry.querySelectorAll('input[type="number"]');
+    const qty = parseFloat(nums[0]?.value) || 0;
+    const ef  = parseFloat(nums[1]?.value) || 0;
+    scope1kg += qty * ef;
+  });
+  const scope1 = scope1kg / 1000;
+
+  const kwh = val('elec-kwh');
+  const scope2L = (kwh * val('grid-ef')) / 1000;
+  const scope2M = (kwh * val('supplier-ef')) / 1000;
+
+  let scope3 = 0;
+  document.querySelectorAll('.s3-row input').forEach(i => { scope3 += parseFloat(i.value) || 0; });
+
+  const total = scope1 + scope2L + scope3;
+  const revenue = val('revenue') || 1;
+  const ftes = val('ftes') || 1;
+  const prevGHG = val('prev-ghg');
+
+  const ci = total / revenue;
+  const ppe = total / ftes;
+  const yoy = prevGHG > 0 ? ((prevGHG - total) / prevGHG) * 100 : null;
+
+  document.getElementById('res-total').textContent = total.toFixed(2);
+  document.getElementById('res-s1').textContent = scope1.toFixed(2);
+  document.getElementById('res-s2l').textContent = scope2L.toFixed(2);
+  document.getElementById('res-s2m').textContent = scope2M.toFixed(2);
+  document.getElementById('res-s3').textContent = scope3.toFixed(2);
+  document.getElementById('res-ci').textContent = ci.toFixed(8);
+  document.getElementById('res-ppe').textContent = ppe.toFixed(2);
+
+  const yoyEl = document.getElementById('res-yoy');
+  if (yoy !== null) {
+    const reduced = yoy >= 0;
+    yoyEl.textContent = (reduced ? '↓ ' : '↑ ') + Math.abs(yoy).toFixed(1) + '%';
+    yoyEl.className = 'metric-value ' + (reduced ? 'yoy-positive' : 'yoy-negative');
+  } else {
+    yoyEl.textContent = 'N/A';
+    yoyEl.className = 'metric-value';
+  }
+
+  if (total > 0) {
+    const s1p = (scope1 / total) * 100;
+    const s2p = (scope2L / total) * 100;
+    const s3p = (scope3 / total) * 100;
+    document.getElementById('bar-s1').style.width = s1p + '%';
+    document.getElementById('bar-s2').style.width = s2p + '%';
+    document.getElementById('bar-s3').style.width = s3p + '%';
+    document.getElementById('pct-s1').textContent = s1p.toFixed(1) + '%';
+    document.getElementById('pct-s2').textContent = s2p.toFixed(1) + '%';
+    document.getElementById('pct-s3').textContent = s3p.toFixed(1) + '%';
+    document.getElementById('val-s1').textContent = scope1.toFixed(1) + ' t';
+    document.getElementById('val-s2').textContent = scope2L.toFixed(1) + ' t';
+    document.getElementById('val-s3').textContent = scope3.toFixed(1) + ' t';
+  }
+
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
